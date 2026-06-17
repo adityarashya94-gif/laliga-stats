@@ -1,0 +1,9 @@
+version: '3.8'
+
+services:
+  laliga-app:
+    build: .
+    container_name: laliga_stats
+    ports:
+      - "5000:5000"
+    restart: unless-stopped

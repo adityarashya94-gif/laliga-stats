@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>La Liga 2024/2025 — Analisis Statistik Pemain</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --barca-blue: #004D98;
+      --barca-red:  #A50044;
+      --barca-gold: #EDBB00;
+      --dark-bg:    #0a0e1a;
+      --card-bg:    #111827;
+      --card-border:#1e2d4a;
+      --text-main:  #e8eaf0;
+      --text-muted: #8a9bb5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      background: var(--dark-bg);
+      color: var(--text-main);
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── NAVBAR ── */
+    .navbar-custom {
+      background: linear-gradient(135deg, var(--barca-blue) 0%, #003070 50%, var(--barca-red) 100%);
+      padding: 0.8rem 2rem;
+      box-shadow: 0 4px 20px rgba(0,77,152,0.5);
+      position: sticky; top: 0; z-index: 999;
+    }
+    .navbar-brand-text { font-size: 1.4rem; font-weight: 800; letter-spacing: 1px; color: #fff; }
+    .navbar-brand-text span { color: var(--barca-gold); }
+    .badge-season {
+      background: rgba(255,255,255,0.15);
+      color: #fff; border-radius: 20px;
+      padding: 4px 12px; font-size: 0.75rem; font-weight: 600;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      background: linear-gradient(135deg, #001f4d 0%, #0a0e1a 40%, #2a000e 100%);
+      padding: 3rem 2rem 2rem;
+      text-align: center;
+      border-bottom: 1px solid var(--card-border);
+    }
+    .hero h1 { font-size: 2.2rem; font-weight: 900; color: #fff; margin-bottom: 0.3rem; }
+    .hero h1 span { color: var(--barca-gold); }
+    .hero p { color: var(--text-muted); font-size: 1rem; }
+
+    /* ── SUMMARY CARDS ── */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1rem; padding: 1.5rem 2rem;
+    }
+    .s-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px; padding: 1.2rem;
+      text-align: center;
+      transition: transform .2s, border-color .2s;
+    }
+    .s-card:hover { transform: translateY(-4px); border-color: var(--barca-blue); }
+    .s-card .icon { font-size: 1.8rem; margin-bottom: 0.4rem; }
+    .s-card .val  { font-size: 1.7rem; font-weight: 800; color: var(--barca-gold); }
+    .s-card .lbl  { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* ── SECTION WRAPPER ── */
+    .section { padding: 1.5rem 2rem; }
+    .section-title {
+      font-size: 1.1rem; font-weight: 700; color: #fff;
+      margin-bottom: 1rem; display: flex; align-items: center; gap: 8px;
+    }
+    .section-title::after {
+      content: ''; flex: 1; height: 1px;
+      background: linear-gradient(to right, var(--barca-blue), transparent);
+    }
+
+    /* ── CHART CARDS ── */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 1.2rem;
+    }
+    .chart-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px; padding: 1.2rem;
+    }
+    .chart-card h6 {
+      font-size: 0.85rem; font-weight: 700; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1rem;
+    }
+    .chart-wrap { position: relative; height: 260px; }
+
+    /* ── TABLE ── */
+    .filter-bar {
+      display: flex; flex-wrap: wrap; gap: 0.8rem;
+      margin-bottom: 1rem; align-items: center;
+    }
+    .filter-bar input, .filter-bar select {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-main); border-radius: 8px;
+      padding: 0.45rem 0.9rem; font-size: 0.85rem;
+    }
+    .filter-bar input:focus, .filter-bar select:focus {
+      outline: none; border-color: var(--barca-blue);
+      box-shadow: 0 0 0 3px rgba(0,77,152,0.3);
+    }
+    .filter-bar select option { background: #111827; }
+    .btn-reset {
+      background: var(--barca-red); color: #fff;
+      border: none; border-radius: 8px;
+      padding: 0.45rem 1rem; font-size: 0.85rem;
+      cursor: pointer; transition: opacity .2s;
+    }
+    .btn-reset:hover { opacity: 0.85; }
+
+    .table-wrap {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px; overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    thead tr { background: linear-gradient(135deg, var(--barca-blue), var(--barca-red)); }
+    thead th { padding: 0.7rem 0.9rem; color: #fff; font-weight: 700;
+               text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.5px;
+               white-space: nowrap; }
+    tbody tr { border-bottom: 1px solid var(--card-border); transition: background .15s; }
+    tbody tr:hover { background: rgba(0,77,152,0.15); }
+    tbody td { padding: 0.6rem 0.9rem; color: var(--text-main); }
+    .pos-badge {
+      display: inline-block; padding: 2px 8px; border-radius: 20px;
+      font-size: 0.7rem; font-weight: 700;
+    }
+    .pos-FW { background: rgba(165,0,68,0.25); color: #ff6b9d; }
+    .pos-MF { background: rgba(0,77,152,0.25); color: #7eb3ff; }
+    .pos-DF { background: rgba(0,150,100,0.2); color: #4dd9a0; }
+    .pos-GK { background: rgba(237,187,0,0.2); color: var(--barca-gold); }
+    .num-highlight { color: var(--barca-gold); font-weight: 700; }
+    .loading { text-align: center; padding: 2rem; color: var(--text-muted); }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center; padding: 1.5rem;
+      color: var(--text-muted); font-size: 0.8rem;
+      border-top: 1px solid var(--card-border);
+      margin-top: 2rem;
+    }
+    footer span { color: var(--barca-gold); }
+
+    @media(max-width:600px) {
+      .hero h1 { font-size: 1.5rem; }
+      .summary-grid { grid-template-columns: repeat(2, 1fr); }
+      .section { padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar-custom d-flex justify-content-between align-items-center">
+  <div class="navbar-brand-text">⚽ <span>La Liga</span> Stats</div>
+  <span class="badge-season">2024 / 2025</span>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <h1>Analisis Statistik Pemain <span>La Liga</span></h1>
+  <p>Data lengkap 601 pemain — gol, assist, xG, shots on target & lebih</p>
+</div>
+
+<!-- SUMMARY CARDS -->
+<div class="summary-grid" id="summaryGrid">
+  <div class="s-card"><div class="icon">👤</div><div class="val" id="s-players">—</div><div class="lbl">Total Pemain</div></div>
+  <div class="s-card"><div class="icon">⚽</div><div class="val" id="s-goals">—</div><div class="lbl">Total Gol</div></div>
+  <div class="s-card"><div class="icon">🎯</div><div class="val" id="s-assists">—</div><div class="lbl">Total Assist</div></div>
+  <div class="s-card"><div class="icon">🏟️</div><div class="val" id="s-clubs">—</div><div class="lbl">Jumlah Klub</div></div>
+  <div class="s-card"><div class="icon">🥇</div><div class="val" id="s-topscorer" style="font-size:1rem">—</div><div class="lbl" id="s-topscorer-lbl">Top Scorer</div></div>
+  <div class="s-card"><div class="icon">🎖️</div><div class="val" id="s-topassist" style="font-size:1rem">—</div><div class="lbl" id="s-topassist-lbl">Top Assist</div></div>
+</div>
+
+<!-- CHARTS ROW 1 -->
+<div class="section">
+  <div class="section-title"><i class="bi bi-bar-chart-fill"></i> Top 10 Statistik Pemain</div>
+  <div class="chart-grid">
+    <div class="chart-card">
+      <h6>🥇 Top 10 Top Scorer</h6>
+      <div class="chart-wrap"><canvas id="chartScorer"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h6>🎯 Top 10 Assist</h6>
+      <div class="chart-wrap"><canvas id="chartAssist"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h6>🔥 Top 10 Shots on Target</h6>
+      <div class="chart-wrap"><canvas id="chartSoT"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- CHARTS ROW 2 -->
+<div class="section">
+  <div class="section-title"><i class="bi bi-pie-chart-fill"></i> Distribusi & Performa</div>
+  <div class="chart-grid">
+    <div class="chart-card">
+      <h6>🔵 Distribusi Posisi Pemain</h6>
+      <div class="chart-wrap"><canvas id="chartPos"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h6>📈 xG vs Gol Aktual (min. 5 laga)</h6>
+      <div class="chart-wrap"><canvas id="chartXG"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h6>🏆 Total Gol per Klub</h6>
+      <div class="chart-wrap"><canvas id="chartClub"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- TABLE -->
+<div class="section">
+  <div class="section-title"><i class="bi bi-table"></i> Tabel Statistik Pemain</div>
+  <div class="filter-bar">
+    <input type="text" id="searchInput" placeholder="🔍 Cari nama pemain..." style="min-width:200px"/>
+    <select id="filterSquad">
+      <option value="">Semua Klub</option>
+      {% for s in squads %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+    </select>
+    <select id="filterPos">
+      <option value="">Semua Posisi</option>
+      {% for p in positions %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
+    </select>
+    <button class="btn-reset" onclick="resetFilter()">↺ Reset</button>
+    <span id="countLabel" style="color:var(--text-muted);font-size:0.8rem;margin-left:auto"></span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>Pemain</th><th>Klub</th><th>Pos</th><th>Usia</th>
+          <th>Main</th><th>Menit</th><th>Gol</th><th>Assist</th>
+          <th>G+A</th><th>xG</th><th>xAG</th><th>SoT</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <tr><td colspan="13" class="loading">Memuat data...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<footer>
+  Data bersumber dari <span>FBref</span> via Kaggle · La Liga 2024/2025 · Dibuat dengan ❤️ oleh Ganteng
+</footer>
+
+<script>
+// ── UTILS ──
+const BLUE  = '#004D98';
+const RED   = '#A50044';
+const GOLD  = '#EDBB00';
+const BLUE2 = '#1a6dc7';
+const RED2  = '#d4006a';
+
+function posClass(p) {
+  if (p==='FW') return 'pos-FW';
+  if (p==='MF') return 'pos-MF';
+  if (p==='DF') return 'pos-DF';
+  if (p==='GK') return 'pos-GK';
+  return '';
+}
+
+// ── SUMMARY ──
+async function loadSummary() {
+  const d = await fetch('/api/summary').then(r=>r.json());
+  document.getElementById('s-players').textContent = d.total_players;
+  document.getElementById('s-goals').textContent   = d.total_goals;
+  document.getElementById('s-assists').textContent = d.total_assists;
+  document.getElementById('s-clubs').textContent   = d.total_clubs;
+  document.getElementById('s-topscorer').textContent = d.top_scorer;
+  document.getElementById('s-topscorer-lbl').textContent = `Top Scorer (${d.top_scorer_goals} gol)`;
+  document.getElementById('s-topassist').textContent = d.top_assister;
+  document.getElementById('s-topassist-lbl').textContent = `Top Assist (${d.top_assister_ast} ast)`;
+}
+
+// ── CHART HELPER ──
+function makeBar(id, labels, data, label, color) {
+  new Chart(document.getElementById(id), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label, data,
+        backgroundColor: color+'cc',
+        borderColor: color,
+        borderWidth: 1.5,
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#8a9bb5' }, grid: { color: '#1e2d4a' } },
+        y: { ticks: { color: '#e8eaf0', font: { size: 11 } }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ── TOP SCORER ──
+async function loadScorer() {
+  const d = await fetch('/api/top_scorers').then(r=>r.json());
+  makeBar('chartScorer',
+    d.map(x=>`${x.Player} (${x.Squad})`),
+    d.map(x=>x.Gls), 'Gol', RED);
+}
+
+// ── TOP ASSIST ──
+async function loadAssist() {
+  const d = await fetch('/api/top_assists').then(r=>r.json());
+  makeBar('chartAssist',
+    d.map(x=>`${x.Player} (${x.Squad})`),
+    d.map(x=>x.Ast), 'Assist', BLUE);
+}
+
+// ── TOP SOT ──
+async function loadSoT() {
+  const d = await fetch('/api/top_sot').then(r=>r.json());
+  makeBar('chartSoT',
+    d.map(x=>`${x.Player} (${x.Squad})`),
+    d.map(x=>x.SoT), 'Shots on Target', GOLD);
+}
+
+// ── PIE POSISI ──
+async function loadPosDist() {
+  const d = await fetch('/api/position_dist').then(r=>r.json());
+  new Chart(document.getElementById('chartPos'), {
+    type: 'doughnut',
+    data: {
+      labels: d.map(x=>x.position),
+      datasets: [{ data: d.map(x=>x.count),
+        backgroundColor: [RED, BLUE, GOLD, '#2ecc71', '#9b59b6'],
+        borderColor: '#111827', borderWidth: 3,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'right', labels: { color: '#e8eaf0', font: { size: 12 } } }
+      }
+    }
+  });
+}
+
+// ── SCATTER xG vs GLS ──
+async function loadXG() {
+  const d = await fetch('/api/xg_vs_gls').then(r=>r.json());
+  const colorMap = { FW: RED, MF: BLUE, DF: '#2ecc71', GK: GOLD };
+  const posGroups = {};
+  d.forEach(p => {
+    const pos = p.PosMain;
+    if (!posGroups[pos]) posGroups[pos] = [];
+    posGroups[pos].push({ x: p.xG, y: p.Gls, label: p.Player });
+  });
+  const datasets = Object.entries(posGroups).map(([pos, pts]) => ({
+    label: pos,
+    data: pts,
+    backgroundColor: (colorMap[pos] || '#aaa') + '99',
+    borderColor: colorMap[pos] || '#aaa',
+    pointRadius: 5,
+  }));
+  new Chart(document.getElementById('chartXG'), {
+    type: 'scatter',
+    data: { datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#e8eaf0' } },
+        tooltip: {
+          callbacks: {
+            label: ctx => `${ctx.raw.label}: xG=${ctx.raw.x}, Gls=${ctx.raw.y}`
+          }
+        }
+      },
+      scales: {
+        x: { title: { display: true, text: 'xG (Expected Goals)', color: '#8a9bb5' },
+             ticks: { color: '#8a9bb5' }, grid: { color: '#1e2d4a' } },
+        y: { title: { display: true, text: 'Gol Aktual', color: '#8a9bb5' },
+             ticks: { color: '#8a9bb5' }, grid: { color: '#1e2d4a' } }
+      }
+    }
+  });
+}
+
+// ── CLUB GOALS ──
+async function loadClubGoals() {
+  const d = await fetch('/api/club_goals').then(r=>r.json());
+  const colors = d.map((_, i) => i % 2 === 0 ? BLUE+'cc' : RED+'cc');
+  new Chart(document.getElementById('chartClub'), {
+    type: 'bar',
+    data: {
+      labels: d.map(x=>x.Squad),
+      datasets: [{ label: 'Total Gol', data: d.map(x=>x.Gls),
+        backgroundColor: colors, borderColor: colors.map(c=>c.replace('cc','')),
+        borderWidth: 1.5, borderRadius: 5 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#8a9bb5', font: { size: 9 }, maxRotation: 45 },
+             grid: { display: false } },
+        y: { ticks: { color: '#8a9bb5' }, grid: { color: '#1e2d4a' } }
+      }
+    }
+  });
+}
+
+// ── TABLE ──
+let debounceTimer;
+async function loadTable() {
+  const search = document.getElementById('searchInput').value.trim();
+  const squad  = document.getElementById('filterSquad').value;
+  const pos    = document.getElementById('filterPos').value;
+  const params = new URLSearchParams({ search, squad, pos });
+  const data   = await fetch('/api/players?'+params).then(r=>r.json());
+  const tbody  = document.getElementById('tableBody');
+  document.getElementById('countLabel').textContent = `Menampilkan ${data.length} pemain`;
+  if (!data.length) {
+    tbody.innerHTML = `<tr><td colspan="13" class="loading">Tidak ada data ditemukan</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = data.map((p,i) => `
+    <tr>
+      <td style="color:var(--text-muted)">${i+1}</td>
+      <td><strong>${p.Player}</strong></td>
+      <td>${p.Squad}</td>
+      <td><span class="pos-badge ${posClass(p.PosMain)}">${p.PosMain}</span></td>
+      <td>${p.Age}</td>
+      <td>${p.MP}</td>
+      <td>${p.Min}</td>
+      <td class="num-highlight">${p.Gls}</td>
+      <td class="num-highlight">${p.Ast}</td>
+      <td>${p['G+A']}</td>
+      <td>${parseFloat(p.xG).toFixed(1)}</td>
+      <td>${parseFloat(p.xAG).toFixed(1)}</td>
+      <td>${p.SoT}</td>
+    </tr>`).join('');
+}
+
+function resetFilter() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('filterSquad').value = '';
+  document.getElementById('filterPos').value   = '';
+  loadTable();
+}
+
+document.getElementById('searchInput').addEventListener('input', () => {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(loadTable, 300);
+});
+document.getElementById('filterSquad').addEventListener('change', loadTable);
+document.getElementById('filterPos').addEventListener('change', loadTable);
+
+// ── INIT ──
+loadSummary();
+loadScorer();
+loadAssist();
+loadSoT();
+loadPosDist();
+loadXG();
+loadClubGoals();
+loadTable();
+</script>
+</body>
+</html>
